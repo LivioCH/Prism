@@ -9,6 +9,9 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.example.prism.ThreatLevel
+import com.example.prism.data.PrismDatabase
+import com.example.prism.data.UrlKeys
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +76,7 @@ class PhishingDetectionService : AccessibilityService() {
 
     /** Insertion-ordered LRU of recently handled URLs. */
     private val recentUrls = LinkedHashMap<String, Long>(64, 0.75f, true)
+    private val recentVerdicts = mutableMapOf<String, UrlVerdict>()
     private val continuedUrls = HashSet<String>()
     private val safeToastAt = HashMap<String, Long>()
     private val warningToastAt = HashMap<String, Long>()
@@ -90,6 +94,29 @@ class PhishingDetectionService : AccessibilityService() {
         val app = applicationContext
         coordinator = ScreenScanCoordinator(app)
         settings = ScreenShieldSettings(app)
+        serviceScope.launch {
+            try {
+                val whitelist = withContext(Dispatchers.IO) { PrismDatabase.open(app).whitelistDao() }
+                var previousHosts: Set<String>? = null
+                whitelist.observeAll().collect { rows ->
+                    val currentHosts = rows.mapTo(mutableSetOf()) { it.value }
+                    val removedHosts = previousHosts.orEmpty() - currentHosts
+                    previousHosts = currentHosts
+                    if (removedHosts.isNotEmpty()) {
+                        withContext(Dispatchers.Main) {
+                            synchronized(continuedUrls) {
+                                continuedUrls.removeAll { UrlKeys.host(it)?.let(removedHosts::contains) == true }
+                            }
+                            clearRecentVerdicts()
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not observe trusted sites", error)
+            }
+        }
         if (shield == null) shield = ThreatShieldController(this)
 
         connected = true
@@ -190,19 +217,35 @@ class PhishingDetectionService : AccessibilityService() {
         if (cacheKey.length < 5) return
 
         val now = SystemClock.elapsedRealtime()
-        synchronized(recentUrls) {
+        val previousVerdict = synchronized(recentUrls) {
             val lastSeen = recentUrls[cacheKey]
-            if (!interactive && lastSeen != null && now - lastSeen < URL_DEDUPE_TTL_MS) return
-            recentUrls[cacheKey] = now
-            if (recentUrls.size > RECENT_URL_CAPACITY) {
-                recentUrls.keys.firstOrNull()?.let(recentUrls::remove)
+            if (!interactive && lastSeen != null && now - lastSeen < URL_DEDUPE_TTL_MS) {
+                recentVerdicts[cacheKey]?.takeIf { it.level == ThreatLevel.DANGER } ?: return
+            } else {
+                recentUrls[cacheKey] = now
+                recentVerdicts.remove(cacheKey)
+                if (recentUrls.size > RECENT_URL_CAPACITY) {
+                    recentUrls.keys.firstOrNull()?.let { oldestKey ->
+                        recentUrls.remove(oldestKey)
+                        recentVerdicts.remove(oldestKey)
+                    }
+                }
+                null
             }
+        }
+        if (previousVerdict != null) {
+            onVerdict(previousVerdict, sourcePackage, interactive)
+            return
         }
 
         val scanCoordinator = coordinator ?: return
         serviceScope.launch {
             val verdict = runCatching { scanCoordinator.scan(url, interactive) }.getOrNull() ?: return@launch
             withContext(Dispatchers.Main) {
+                synchronized(recentUrls) {
+                    if (recentUrls[cacheKey] != now) return@withContext
+                    recentVerdicts[cacheKey] = verdict
+                }
                 onVerdict(verdict, sourcePackage, interactive)
             }
         }
@@ -220,7 +263,8 @@ class PhishingDetectionService : AccessibilityService() {
 
             ThreatLevel.WARNING, ThreatLevel.DANGER -> {
                 val cacheKey = UrlTextParser.cacheKey(verdict.url)
-                val alreadyContinued = synchronized(continuedUrls) { continuedUrls.contains(cacheKey) }
+                val alreadyContinued = verdict.source != VerdictSource.BLACKLIST &&
+                    synchronized(continuedUrls) { continuedUrls.contains(cacheKey) }
                 val shouldShow = !alreadyContinued && shouldPresentShield(verdict, sourcePackage, interactive)
 
                 if (!alreadyContinued && !shouldShow) {
@@ -269,7 +313,12 @@ class PhishingDetectionService : AccessibilityService() {
             verdict = verdict,
             sourceLabel = "Detected in ${MonitoredApps.displayName(sourcePackage)}",
             actions = ShieldActions(
-                onLeave = { leavePage(verdict.url) },
+                onLeave = {
+                    leavePage(verdict.url)
+                    if (verdict.level == ThreatLevel.DANGER && verdict.source != VerdictSource.BLACKLIST) {
+                        blockSite(verdict.url)
+                    }
+                },
                 onContinue = {
                     synchronized(continuedUrls) { continuedUrls.add(UrlTextParser.cacheKey(verdict.url)) }
                     autoBackPendingForUrl = null
@@ -281,13 +330,13 @@ class PhishingDetectionService : AccessibilityService() {
                     ).show()
                 },
                 onTrust = {
-                    synchronized(continuedUrls) { continuedUrls.add(UrlTextParser.cacheKey(verdict.url)) }
                     autoBackPendingForUrl = null
                     autoBackDoneForUrl = null
                     val target = verdict.url
                     serviceScope.launch {
                         val ok = runCatching { coordinator?.trust(target) ?: false }.getOrDefault(false)
                         withContext(Dispatchers.Main) {
+                            if (ok) clearRecentVerdicts()
                             Toast.makeText(
                                 this@PhishingDetectionService,
                                 if (ok) {
@@ -317,6 +366,27 @@ class PhishingDetectionService : AccessibilityService() {
             }, AUTO_BACK_DELAY_MS)
         }
         return true
+    }
+
+    private fun blockSite(url: String) {
+        serviceScope.launch {
+            val blocked = runCatching { coordinator?.block(url) == true }.getOrDefault(false)
+            withContext(Dispatchers.Main) {
+                if (blocked) clearRecentVerdicts()
+                Toast.makeText(
+                    this@PhishingDetectionService,
+                    if (blocked) "Site added to Blocked Sites" else "Could not block this site",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun clearRecentVerdicts() {
+        synchronized(recentUrls) {
+            recentUrls.clear()
+            recentVerdicts.clear()
+        }
     }
 
     private fun leavePage(url: String) {

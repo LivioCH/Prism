@@ -87,6 +87,12 @@ class ScreenScanCoordinator(private val context: Context) {
         return result?.toVerdict(rawUrl) ?: fallback(rawUrl)
     }
 
+    suspend fun block(rawUrl: String): Boolean {
+        ensureReady()
+        val repo = repository ?: return false
+        return withContext(Dispatchers.IO) { repo.block(rawUrl) }
+    }
+
     /** Adds the URL's host to the encrypted whitelist (manual override loop). */
     suspend fun trust(rawUrl: String): Boolean {
         ensureReady()
