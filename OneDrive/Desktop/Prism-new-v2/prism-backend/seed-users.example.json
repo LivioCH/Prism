@@ -1,4 +1,0 @@
-[
-  { "name": "Admin",  "email": "admin@example.com",  "password": "ganti-password-ini", "plan": "PLUS", "admin": true },
-  { "name": "Member", "email": "member@example.com", "password": "ganti-password-ini", "plan": "FREE" }
-]
