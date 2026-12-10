@@ -1,6 +1,8 @@
 package com.example.prism.accessibility
 
 import android.os.Build
+import android.text.Spanned
+import android.text.style.URLSpan
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.Locale
@@ -121,6 +123,28 @@ object UrlExtractor {
             depth++
         }
         return urls.toList()
+    }
+
+    /** Reads a single web link from the clicked control without inspecting neighboring nodes. */
+    fun tappedWebLink(node: AccessibilityNodeInfo?): String? {
+        if (node == null || node.isEditable) return null
+        val text = node.text ?: return null
+        val spanned = text as? Spanned
+        val linkSpans = spanned?.getSpans(0, text.length, URLSpan::class.java).orEmpty()
+        val url = if (spanned != null && linkSpans.isNotEmpty()) {
+            val link = linkSpans.singleOrNull() ?: return null
+            val linkLabel = spanned.subSequence(spanned.getSpanStart(link), spanned.getSpanEnd(link))
+            if (text.toString().trim() != linkLabel.toString().trim()) return null
+            link.url.trim()
+        } else {
+            if (!node.isClickable) return null
+            text.toString().trim()
+        }
+
+        val isWebLink = url.startsWith("https://", ignoreCase = true) ||
+            url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("www.", ignoreCase = true)
+        return url.takeIf { isWebLink && UrlTextParser.findUrls(it).singleOrNull() == it }
     }
 
     private fun collect(rawText: String, into: MutableSet<String>) {

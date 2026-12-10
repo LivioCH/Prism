@@ -28,8 +28,9 @@ import kotlinx.coroutines.withContext
  * trust/block lists.
  *
  * Decisions:
- *  - DANGER  -> full-screen blocking shield; a tap also cancels the navigation.
- *  - WARNING -> caution shield in a browser, quiet toast in a chat until the link is tapped.
+ *  - DANGER  -> full-screen blocking shield outside messaging apps.
+ *  - WARNING -> caution shield in a browser.
+ *  - Messaging apps scan tapped links only and show non-blocking alerts.
  *  - SAFE    -> one toast per domain per 10 minutes, nothing else.
  *  - "I trust this site" writes the host to the encrypted whitelist through the repository.
  *
@@ -185,6 +186,12 @@ class PhishingDetectionService : AccessibilityService() {
     }
 
     private fun handleClick(event: AccessibilityEvent, sourcePackage: String) {
+        if (sourcePackage in MonitoredApps.MESSAGING) {
+            val url = UrlExtractor.tappedWebLink(event.source) ?: return
+            enqueueAnalysis(url, sourcePackage, contextText = null, interactive = true)
+            return
+        }
+
         val urls = UrlExtractor.aroundNode(event.source)
         if (urls.isEmpty()) return
         val contextText = event.text?.joinToString(" ")?.takeIf { it.isNotBlank() }
@@ -194,6 +201,8 @@ class PhishingDetectionService : AccessibilityService() {
     }
 
     private fun scanCurrentWindow(sourcePackage: String) {
+        if (sourcePackage in MonitoredApps.MESSAGING) return
+
         val now = SystemClock.uptimeMillis()
         if (now - lastWindowScanAt < WINDOW_SCAN_INTERVAL_MS) return
         lastWindowScanAt = now
@@ -282,7 +291,7 @@ class PhishingDetectionService : AccessibilityService() {
         verdict: UrlVerdict,
         sourcePackage: String,
         interactive: Boolean
-    ): Boolean = when (verdict.level) {
+    ): Boolean = sourcePackage !in MonitoredApps.MESSAGING && when (verdict.level) {
         ThreatLevel.DANGER -> true
         ThreatLevel.WARNING -> interactive || MonitoredApps.isBrowser(sourcePackage)
         ThreatLevel.SAFE -> false
@@ -407,7 +416,11 @@ class PhishingDetectionService : AccessibilityService() {
         if (!reserveToastSlot(warningToastAt, domain)) return
         Toast.makeText(
             this,
-            "Prism: suspicious link in ${MonitoredApps.displayName(sourcePackage)} - check before tapping",
+            if (sourcePackage in MonitoredApps.MESSAGING) {
+                "Prism: suspicious link ($domain)"
+            } else {
+                "Prism: suspicious link in ${MonitoredApps.displayName(sourcePackage)} - check before tapping"
+            },
             Toast.LENGTH_SHORT
         ).show()
     }
