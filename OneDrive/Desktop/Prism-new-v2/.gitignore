@@ -1,0 +1,13 @@
+_backup/
+.idea/
+node_modules/
+build/
+.gradle/
+.kotlin/
+local.properties
+.env
+*.iml
+.DS_Store
+
+# Training dataset (57 MB, download from UCI: PhiUSIIL Phishing URL Dataset)
+PhiUSIIL_Phishing_URL_Dataset.csv
