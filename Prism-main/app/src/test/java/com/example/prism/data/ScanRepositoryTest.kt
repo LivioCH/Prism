@@ -114,6 +114,7 @@ class ScanRepositoryTest {
         assertEquals(ScanSource.WHITELIST, scan("https://www.google.com").source)
     }
 
+<<<<<<< HEAD
     /** A result whose Google check could not finish (offline, daily limit): shown and saved to history, but not cached. */
     @Test
     fun resultWithoutTheGoogleCheckIsNotCachedSoItIsRetried() {
@@ -134,6 +135,8 @@ class ScanRepositoryTest {
         assertEquals(1, analyzed)
     }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     @Test
     fun secondScanOfSameUrlComesFromCache() {
         val first = scan("http://185.220.101.45/login")
@@ -156,6 +159,20 @@ class ScanRepositoryTest {
     }
 
     @Test
+<<<<<<< HEAD
+=======
+    fun uncacheableResultIsAnalysedAgainButStillSaved() {
+        // e.g. the Google check could not run: next scan must ask again instead of using the cache
+        val first = runBlocking { repo.scan("https://www.google.com", cacheable = { false }) { analyzed++; ManualScanAnalyzer.analyze(it, model) } }
+        assertEquals(ScanSource.FRESH, first.source)
+        assertTrue(cache.rows.isEmpty())
+        assertEquals(1, history.rows.value.size)
+        assertEquals(ScanSource.FRESH, scan("https://www.google.com").source)
+        assertEquals(2, analyzed)
+    }
+
+    @Test
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     fun expiredCacheEntryIsAnalysedAgain() {
         scan("https://www.google.com")
         clock += ScanRepository.CACHE_TTL_MS + 1

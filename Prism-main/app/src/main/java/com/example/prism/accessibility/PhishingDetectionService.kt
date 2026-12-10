@@ -9,9 +9,12 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.example.prism.ThreatLevel
+<<<<<<< HEAD
 import com.example.prism.data.PrismDatabase
 import com.example.prism.data.UrlKeys
 import kotlinx.coroutines.CancellationException
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,9 +31,14 @@ import kotlinx.coroutines.withContext
  * trust/block lists.
  *
  * Decisions:
+<<<<<<< HEAD
  *  - DANGER  -> full-screen blocking shield outside messaging apps.
  *  - WARNING -> caution shield in a browser.
  *  - Messaging apps scan tapped links only and show non-blocking alerts.
+=======
+ *  - DANGER  -> full-screen blocking shield; a tap also cancels the navigation.
+ *  - WARNING -> caution shield in a browser, quiet toast in a chat until the link is tapped.
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
  *  - SAFE    -> one toast per domain per 10 minutes, nothing else.
  *  - "I trust this site" writes the host to the encrypted whitelist through the repository.
  *
@@ -77,7 +85,10 @@ class PhishingDetectionService : AccessibilityService() {
 
     /** Insertion-ordered LRU of recently handled URLs. */
     private val recentUrls = LinkedHashMap<String, Long>(64, 0.75f, true)
+<<<<<<< HEAD
     private val recentVerdicts = mutableMapOf<String, UrlVerdict>()
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     private val continuedUrls = HashSet<String>()
     private val safeToastAt = HashMap<String, Long>()
     private val warningToastAt = HashMap<String, Long>()
@@ -95,6 +106,7 @@ class PhishingDetectionService : AccessibilityService() {
         val app = applicationContext
         coordinator = ScreenScanCoordinator(app)
         settings = ScreenShieldSettings(app)
+<<<<<<< HEAD
         serviceScope.launch {
             try {
                 val whitelist = withContext(Dispatchers.IO) { PrismDatabase.open(app).whitelistDao() }
@@ -118,6 +130,8 @@ class PhishingDetectionService : AccessibilityService() {
                 Log.w(TAG, "Could not observe trusted sites", error)
             }
         }
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         if (shield == null) shield = ThreatShieldController(this)
 
         connected = true
@@ -156,9 +170,12 @@ class PhishingDetectionService : AccessibilityService() {
     // Event handling
     // ---------------------------------------------------------------------------------------
 
+<<<<<<< HEAD
     private fun isPlusMember(): Boolean =
         getSharedPreferences("prism_prefs", MODE_PRIVATE).getString("prism_plan", null) == "PLUS"
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     private fun handleEvent(event: AccessibilityEvent) {
         val sourcePackage = event.packageName?.toString() ?: return
 
@@ -169,8 +186,11 @@ class PhishingDetectionService : AccessibilityService() {
 
         val shieldSettings = settings ?: return
         if (!shieldSettings.monitorAllApps && !MonitoredApps.isMonitored(sourcePackage)) return
+<<<<<<< HEAD
         // Screen monitoring is part of Auto-Protection, a Plus feature: Free members only get manual scans
         if (!isPlusMember()) return
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> handleClick(event, sourcePackage)
@@ -186,12 +206,15 @@ class PhishingDetectionService : AccessibilityService() {
     }
 
     private fun handleClick(event: AccessibilityEvent, sourcePackage: String) {
+<<<<<<< HEAD
         if (sourcePackage in MonitoredApps.MESSAGING) {
             val url = UrlExtractor.tappedWebLink(event.source) ?: return
             enqueueAnalysis(url, sourcePackage, contextText = null, interactive = true)
             return
         }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         val urls = UrlExtractor.aroundNode(event.source)
         if (urls.isEmpty()) return
         val contextText = event.text?.joinToString(" ")?.takeIf { it.isNotBlank() }
@@ -201,8 +224,11 @@ class PhishingDetectionService : AccessibilityService() {
     }
 
     private fun scanCurrentWindow(sourcePackage: String) {
+<<<<<<< HEAD
         if (sourcePackage in MonitoredApps.MESSAGING) return
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         val now = SystemClock.uptimeMillis()
         if (now - lastWindowScanAt < WINDOW_SCAN_INTERVAL_MS) return
         lastWindowScanAt = now
@@ -226,6 +252,7 @@ class PhishingDetectionService : AccessibilityService() {
         if (cacheKey.length < 5) return
 
         val now = SystemClock.elapsedRealtime()
+<<<<<<< HEAD
         val previousVerdict = synchronized(recentUrls) {
             val lastSeen = recentUrls[cacheKey]
             if (!interactive && lastSeen != null && now - lastSeen < URL_DEDUPE_TTL_MS) {
@@ -255,6 +282,21 @@ class PhishingDetectionService : AccessibilityService() {
                     if (recentUrls[cacheKey] != now) return@withContext
                     recentVerdicts[cacheKey] = verdict
                 }
+=======
+        synchronized(recentUrls) {
+            val lastSeen = recentUrls[cacheKey]
+            if (!interactive && lastSeen != null && now - lastSeen < URL_DEDUPE_TTL_MS) return
+            recentUrls[cacheKey] = now
+            if (recentUrls.size > RECENT_URL_CAPACITY) {
+                recentUrls.keys.firstOrNull()?.let(recentUrls::remove)
+            }
+        }
+
+        val scanCoordinator = coordinator ?: return
+        serviceScope.launch {
+            val verdict = runCatching { scanCoordinator.scan(url) }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 onVerdict(verdict, sourcePackage, interactive)
             }
         }
@@ -272,8 +314,12 @@ class PhishingDetectionService : AccessibilityService() {
 
             ThreatLevel.WARNING, ThreatLevel.DANGER -> {
                 val cacheKey = UrlTextParser.cacheKey(verdict.url)
+<<<<<<< HEAD
                 val alreadyContinued = verdict.source != VerdictSource.BLACKLIST &&
                     synchronized(continuedUrls) { continuedUrls.contains(cacheKey) }
+=======
+                val alreadyContinued = synchronized(continuedUrls) { continuedUrls.contains(cacheKey) }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 val shouldShow = !alreadyContinued && shouldPresentShield(verdict, sourcePackage, interactive)
 
                 if (!alreadyContinued && !shouldShow) {
@@ -291,7 +337,11 @@ class PhishingDetectionService : AccessibilityService() {
         verdict: UrlVerdict,
         sourcePackage: String,
         interactive: Boolean
+<<<<<<< HEAD
     ): Boolean = sourcePackage !in MonitoredApps.MESSAGING && when (verdict.level) {
+=======
+    ): Boolean = when (verdict.level) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         ThreatLevel.DANGER -> true
         ThreatLevel.WARNING -> interactive || MonitoredApps.isBrowser(sourcePackage)
         ThreatLevel.SAFE -> false
@@ -322,12 +372,16 @@ class PhishingDetectionService : AccessibilityService() {
             verdict = verdict,
             sourceLabel = "Detected in ${MonitoredApps.displayName(sourcePackage)}",
             actions = ShieldActions(
+<<<<<<< HEAD
                 onLeave = {
                     leavePage(verdict.url)
                     if (verdict.level == ThreatLevel.DANGER && verdict.source != VerdictSource.BLACKLIST) {
                         blockSite(verdict.url)
                     }
                 },
+=======
+                onLeave = { leavePage(verdict.url) },
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 onContinue = {
                     synchronized(continuedUrls) { continuedUrls.add(UrlTextParser.cacheKey(verdict.url)) }
                     autoBackPendingForUrl = null
@@ -339,13 +393,20 @@ class PhishingDetectionService : AccessibilityService() {
                     ).show()
                 },
                 onTrust = {
+<<<<<<< HEAD
+=======
+                    synchronized(continuedUrls) { continuedUrls.add(UrlTextParser.cacheKey(verdict.url)) }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                     autoBackPendingForUrl = null
                     autoBackDoneForUrl = null
                     val target = verdict.url
                     serviceScope.launch {
                         val ok = runCatching { coordinator?.trust(target) ?: false }.getOrDefault(false)
                         withContext(Dispatchers.Main) {
+<<<<<<< HEAD
                             if (ok) clearRecentVerdicts()
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                             Toast.makeText(
                                 this@PhishingDetectionService,
                                 if (ok) {
@@ -377,6 +438,7 @@ class PhishingDetectionService : AccessibilityService() {
         return true
     }
 
+<<<<<<< HEAD
     private fun blockSite(url: String) {
         serviceScope.launch {
             val blocked = runCatching { coordinator?.block(url) == true }.getOrDefault(false)
@@ -398,6 +460,8 @@ class PhishingDetectionService : AccessibilityService() {
         }
     }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     private fun leavePage(url: String) {
         val alreadyCancelled = autoBackDoneForUrl == url
         autoBackPendingForUrl = null
@@ -416,11 +480,15 @@ class PhishingDetectionService : AccessibilityService() {
         if (!reserveToastSlot(warningToastAt, domain)) return
         Toast.makeText(
             this,
+<<<<<<< HEAD
             if (sourcePackage in MonitoredApps.MESSAGING) {
                 "Prism: suspicious link ($domain)"
             } else {
                 "Prism: suspicious link in ${MonitoredApps.displayName(sourcePackage)} - check before tapping"
             },
+=======
+            "Prism: suspicious link in ${MonitoredApps.displayName(sourcePackage)} - check before tapping",
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             Toast.LENGTH_SHORT
         ).show()
     }

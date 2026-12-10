@@ -12,6 +12,7 @@ import com.example.prism.data.ScanHistoryEntity
 import com.example.prism.data.ScanRepository
 import com.example.prism.data.ScanSource
 import com.example.prism.data.UrlKeys
+<<<<<<< HEAD
 import com.example.prism.net.AdminUser
 import com.example.prism.net.ApiClient
 import com.example.prism.net.ApiException
@@ -24,6 +25,12 @@ import org.json.JSONObject
 import com.example.prism.scan.AutoProtectionPolicy
 import com.example.prism.scan.CombinedScan
 import com.example.prism.scan.FreeScanLimit
+=======
+import com.example.prism.net.ApiClient
+import com.example.prism.net.ApiException
+import com.example.prism.net.AuthResult
+import com.example.prism.scan.GoogleCheck
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import com.example.prism.scan.ManualScanAnalyzer
 import com.example.prism.scan.PhoneNumbers
 import com.example.prism.scan.UrlMlModel
@@ -64,6 +71,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
     var threatAlertData by mutableStateOf<ScanResult?>(null)
     // Where the popup's verdict came from: decides which popup variant is shown (blocked / trusted / normal)
     var threatAlertSource by mutableStateOf(ScanSource.FRESH)
+<<<<<<< HEAD
     // Auto-Protection switch (saved on this device). Off by default: the user turns it on themselves.
     // It only counts as ON when the plan is PLUS and AI Screen Monitoring is enabled (see DashboardScreen).
     var clipboardMonitoring by mutableStateOf(sharedPrefs.getBoolean("prism_auto_protection", false))
@@ -105,6 +113,9 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         sharedPrefs.edit().putString("free_scan_times", FreeScanLimit.encode(freeScanTimes)).apply()
         refreshFreeScans(now)
     }
+=======
+    var clipboardMonitoring by mutableStateOf(true)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
     var loginEmail by mutableStateOf("")
     var loginPassword by mutableStateOf("")
@@ -144,6 +155,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         PhoneNumbers.init(application)
         checkSavedSession()
         observeDatabase()
+<<<<<<< HEAD
         refreshQuota()
     }
 
@@ -177,6 +189,8 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 quotaUnreachable = true
             }
         }
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     }
 
     /** History, stats and whitelist are read from the database; the UI refreshes on every change. */
@@ -286,6 +300,19 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                     null
                 }
             }
+<<<<<<< HEAD
+=======
+            // The plan is picked on the phone and sent to the server "best effort", so the server can miss
+            // it (backend not running at that moment). Send it again on every start, or the Google checks
+            // fail with "Choose a plan to start scanning".
+            val token = sharedPrefs.getString("prism_token", null)
+            val plan = subscriptionPlan
+            if (token != null && plan != null) {
+                viewModelScope.launch {
+                    runCatching { withContext(Dispatchers.IO) { ApiClient.setPlan(token, plan.name) } }
+                }
+            }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         }
     }
 
@@ -323,6 +350,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
             putString("prism_token", r.token)
             putString("prism_email", r.email)
             putString("prism_name", r.name)
+<<<<<<< HEAD
             putBoolean("prism_is_admin", r.isAdmin)
             if (r.plan != null) putString("prism_plan", r.plan) else remove("prism_plan")
             apply()
@@ -493,6 +521,11 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 adminBusyId = null
             }
         }
+=======
+            if (r.plan != null) putString("prism_plan", r.plan) else remove("prism_plan")
+            apply()
+        }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     }
 
     private fun friendlyError(e: Exception): String =
@@ -513,7 +546,10 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         if (token != null) {
             viewModelScope.launch {
                 runCatching { withContext(Dispatchers.IO) { ApiClient.setPlan(token, plan.name) } }
+<<<<<<< HEAD
                 refreshQuota()   // Free <-> Plus changes the number of Premium checks
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             }
         }
 
@@ -563,6 +599,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+<<<<<<< HEAD
     // Last copied text that was checked, so the same clipboard is not checked twice (survives rotation)
     private var lastClipboardScan: String? = null
 
@@ -593,6 +630,34 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
             }.getOrNull() ?: return@launch
+=======
+    // Last copied text that was checked, so the same clipboard is not scanned again (survives rotation)
+    private var lastClipboardScan: String? = null
+
+    /**
+     * Auto-Protection: checks a link the user copied (MainActivity reads the clipboard while the app is
+     * open). Same pipeline as Manual Scan (blacklist -> whitelist -> cache -> rules + ML) plus Google
+     * Web Risk. Only links are checked; other copied text is ignored. The result is saved to History,
+     * and a popup opens only when the link is suspicious or dangerous.
+     */
+    fun autoScanClipboard(copied: String) {
+        val text = copied.trim()
+        if (!clipboardMonitoring || !isLoggedIn || text.isEmpty() || text == lastClipboardScan) return
+        val url = if (ManualScanAnalyzer.detectKind(text) == ScanType.URL) text
+            else ManualScanAnalyzer.extractUrls(text).firstOrNull() ?: return
+        lastClipboardScan = text
+        val token = sharedPrefs.getString("prism_token", null)
+        val advanced = subscriptionPlan == SubscriptionPlan.PLUS
+
+        viewModelScope.launch {
+            val repo = repoDeferred.await().second
+            val res = withContext(Dispatchers.IO) {
+                val blocked = repo.blacklistValues()
+                repo.scan(url, cacheable = GoogleCheck::canCache) {
+                    GoogleCheck.addTo(ManualScanAnalyzer.analyze(it, urlModel, advanced, blocked), it, token, "clipboard")
+                }
+            }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             val outcome = res.outcome
             if (outcome.threat == ThreatLevel.SAFE) return@launch    // safe links are only saved to History
 
@@ -605,8 +670,12 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 timestamp = System.currentTimeMillis(),
                 details = outcome.reasons.take(2).joinToString("; ") { it.detail },
                 reasons = outcome.reasons,
+<<<<<<< HEAD
                 infoLines = outcome.infoLines + "Found in your clipboard (Auto-Protection)",
                 googleStatus = if (res.source == ScanSource.FRESH) outcome.googleStatus else null
+=======
+                infoLines = outcome.infoLines + "Found in your clipboard (Auto-Protection)"
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             )
             showThreatAlert = true
         }
@@ -621,6 +690,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
             scanError = "Please enter something to scan"
             return
         }
+<<<<<<< HEAD
         val isPlus = subscriptionPlan == SubscriptionPlan.PLUS
         // Free plan: 10 manual scans a day, on the phone only
         if (!isPlus) {
@@ -631,12 +701,15 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 return
             }
         }
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         // Input kind (URL / text / phone number) is detected automatically by ManualScanAnalyzer.
         isScanning = true
 
         viewModelScope.launch {
             delay(300.milliseconds)
 
+<<<<<<< HEAD
             val advanced = isPlus
             val repo = repoDeferred.await().second
             // Pipeline: blacklist -> whitelist -> cache -> heuristics + ML -> save (see ScanRepository)
@@ -661,6 +734,13 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                     withContext(Dispatchers.IO) { ApiClient.webRiskCheck(token, links) }
                 }
             }
+=======
+            val advanced = subscriptionPlan == SubscriptionPlan.PLUS
+            val repo = repoDeferred.await().second
+            // Pipeline: blacklist -> whitelist -> cache -> heuristics + ML -> save (see ScanRepository)
+            val blocked = repo.blacklistValues()   // lets the heuristic "blocklisted" rule see blocked URLs inside messages
+            val res = repo.scan(input) { ManualScanAnalyzer.analyze(it, urlModel, advanced, blocked) }
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             val outcome = res.outcome
             val newScan = ScanResult(
                 id = System.currentTimeMillis().toString(),
@@ -670,6 +750,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 timestamp = System.currentTimeMillis(),
                 details = outcome.reasons.take(2).joinToString("; ") { it.detail },
                 reasons = outcome.reasons,
+<<<<<<< HEAD
                 infoLines = outcome.infoLines,
                 // badges "Normal scan / Premium check" only for a fresh scan; cached and user-listed results have no engine info
                 googleStatus = if (res.source == ScanSource.FRESH) outcome.googleStatus else null
@@ -695,6 +776,11 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
             }
             // History and the dashboard numbers update themselves from the database flows.
             if (!isPlus) recordFreeScan()      // every Free manual scan uses one of today's 10
+=======
+                infoLines = outcome.infoLines
+            )
+            // History and the dashboard numbers update themselves from the database flows.
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             isScanning = false
             scanInput = ""
 
@@ -785,9 +871,12 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
             ThreatLevel.DANGER -> 0xFFFEF2F2
         }
     }
+<<<<<<< HEAD
 
     private companion object {
         // A copied link waits for Google only briefly; if it is slow the on-device verdict is used
         const val CLIPBOARD_GOOGLE_TIMEOUT_MS = 5_000
     }
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 }

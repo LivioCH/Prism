@@ -4,7 +4,10 @@ import com.example.prism.ScanReason
 import com.example.prism.ScanType
 import com.example.prism.ThreatLevel
 import com.example.prism.UrlScanner
+<<<<<<< HEAD
 import com.example.prism.net.GoogleQuota
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
 /** What Manual Scan found. URL reasons are English; phone and scam-wording reasons are Traditional Chinese. */
 data class ManualScanOutcome(
@@ -12,6 +15,7 @@ data class ManualScanOutcome(
     val threat: ThreatLevel,
     val reasons: List<ScanReason>,
     val infoLines: List<String>,        // "ML: 83% phishing probability", notes about how the verdict was made
+<<<<<<< HEAD
     val urlResults: List<UrlResult> = emptyList(),
     // false when the online Google check could not finish: such a verdict must not be cached,
     // otherwise the link would skip the Google check for the next 7 days (see CombinedScan)
@@ -22,6 +26,9 @@ data class ManualScanOutcome(
     // The same scan with the ML model switched off (rules and wording only). null = no ML ran.
     // CombinedScan uses it to tell what ONLY the ML flagged.
     val withoutMl: ManualScanOutcome? = null
+=======
+    val urlResults: List<UrlResult> = emptyList()
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 )
 
 data class UrlResult(
@@ -96,6 +103,7 @@ object ManualScanAnalyzer {
         return ScanType.MESSAGE
     }
 
+<<<<<<< HEAD
     fun analyze(input: String, model: UrlMlModel?, advanced: Boolean = false, blocklist: Set<String> = emptySet()): ManualScanOutcome {
         val out = analyzeCore(input, model, advanced, blocklist)
         if (model == null || out.kind == ScanType.PHONE) return out
@@ -104,6 +112,9 @@ object ManualScanAnalyzer {
     }
 
     private fun analyzeCore(input: String, model: UrlMlModel?, advanced: Boolean, blocklist: Set<String>): ManualScanOutcome =
+=======
+    fun analyze(input: String, model: UrlMlModel?, advanced: Boolean = false, blocklist: Set<String> = emptySet()): ManualScanOutcome =
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         when (detectKind(input)) {
             ScanType.PHONE -> PhoneAnalyzer.analyze(input.trim())
             ScanType.URL -> analyzeSingleUrl(input.trim(), model, advanced, blocklist)
@@ -117,7 +128,11 @@ object ManualScanAnalyzer {
     private fun sevRank(s: String) = when (s) { "high" -> 3; "medium" -> 2; else -> 1 }
     private fun sorted(r: List<ScanReason>) = r.sortedWith(compareByDescending<ScanReason> { sevRank(it.severity) }.thenByDescending { it.points })
 
+<<<<<<< HEAD
     internal fun mlThreat(p: Double) = when {
+=======
+    private fun mlThreat(p: Double) = when {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         p >= UrlMlModel.DANGEROUS_AT -> ThreatLevel.DANGER
         p >= UrlMlModel.SUSPICIOUS_AT -> ThreatLevel.WARNING
         else -> ThreatLevel.SAFE

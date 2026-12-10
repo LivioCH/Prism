@@ -1,8 +1,11 @@
 package com.example.prism
 
+<<<<<<< HEAD
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -20,9 +23,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+<<<<<<< HEAD
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+=======
+import androidx.compose.runtime.getValue
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -34,9 +41,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalContext
 import com.example.prism.accessibility.AccessibilityServiceState
 import kotlinx.coroutines.delay
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +60,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+<<<<<<< HEAD
 // The "Normal scan / Premium check" markers (status rows on the Scan tab, badges on a result) are
 // switched off. The code is kept: set this to true to show them again.
 private const val SHOW_ENGINE_BADGES = false
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 // ==========================================
 // 🛡️ 1. LOGIN SCREEN COMPOSABLE
 // ==========================================
@@ -62,7 +75,12 @@ fun LoginScreen(
     viewModel: AppStateViewModel,
     onSignUpClick: () -> Unit,
     onLoginSuccess: () -> Unit,
+<<<<<<< HEAD
     onShowMessage: (String) -> Unit
+=======
+    onShowMessage: (String) -> Unit,
+    onPlanMessage: (String, String) -> Unit
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 ) {
     Box(
         modifier = Modifier
@@ -209,6 +227,7 @@ fun LoginScreen(
             }
         }
 
+<<<<<<< HEAD
     }
 }
 
@@ -406,6 +425,202 @@ fun SubscriptionPlanDialog(
                 containerColor = Color.White
             )
         }
+=======
+        // --- Subscription Popup Modal Overlay ---
+        SubscriptionPlanDialog(viewModel, onPlanMessage)
+    }
+}
+
+/**
+ * Plan picker (Free / Plus). Shown after sign-up and whenever no plan is saved: from the login screen
+ * and from the dashboard, because after sign-up the app goes straight to the dashboard.
+ */
+@Composable
+fun SubscriptionPlanDialog(viewModel: AppStateViewModel, onPlanMessage: (String, String) -> Unit) {
+    if (viewModel.showSubscriptionModal) {
+        AlertDialog(
+            onDismissRequest = { viewModel.showSubscriptionModal = false },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.showSubscriptionModal = false },
+                    enabled = viewModel.subscriptionPlan != null
+                ) {
+                    Text("Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.showSubscriptionModal = false }) {
+                    Text("Cancel")
+                }
+            },
+            title = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(text = "🛡️", fontSize = 40.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = "Welcome to Prism!", fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Choose your protection plan to get started.",
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        color = Color(0xFF4B5563),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                    )
+
+                    // Free Plan Card
+                    val isFreeSelected = viewModel.subscriptionPlan == SubscriptionPlan.FREE
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = if (isFreeSelected) Color(0xFFEFF6FF) else Color.White,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                width = 2.dp,
+                                color = if (isFreeSelected) Color(0xFF2563EB) else Color(0xFFD1D5DB),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable {
+                                viewModel.handlePlanSelection(SubscriptionPlan.FREE) { title, desc ->
+                                    onPlanMessage(title, desc)
+                                }
+                            }
+                            .padding(16.dp)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(text = "🛡️", fontSize = 18.sp)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(text = "Prism", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(text = "Free", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFF2563EB))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .border(width = 2.dp, color = if (isFreeSelected) Color(0xFF2563EB) else Color(0xFFD1D5DB), shape = CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isFreeSelected) {
+                                        Box(modifier = Modifier.size(12.dp).background(Color(0xFF2563EB), CircleShape))
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                                FeatureRow(text = "Basic URL & phone scanning", iconColor = Color(0xFF16A34A))
+                                FeatureRow(text = "10 scans per day", iconColor = Color(0xFF16A34A))
+                                FeatureRow(text = "Scan history (last 24 hours)", iconColor = Color(0xFF16A34A))
+                                FeatureRow(text = "Basic protection tips", iconColor = Color(0xFF16A34A))
+                            }
+                            Text(text = "Perfect for everyday protection", fontSize = 12.sp, color = Color(0xFF6B7280))
+                        }
+                    }
+
+                    // Premium Plan Card
+                    val isPlusSelected = viewModel.subscriptionPlan == SubscriptionPlan.PLUS
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = if (isPlusSelected) {
+                                        listOf(Color(0xFFF3E8FF), Color(0xFFEFF6FF))
+                                    } else {
+                                        listOf(Color.White, Color.White)
+                                    }
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                width = 2.dp,
+                                color = if (isPlusSelected) Color(0xFF9333EA) else Color(0xFFD1D5DB),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable {
+                                viewModel.handlePlanSelection(SubscriptionPlan.PLUS) { title, desc ->
+                                    onPlanMessage(title, desc)
+                                }
+                            }
+                            .padding(16.dp)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(text = "👑", fontSize = 18.sp)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(text = "Prism", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(text = "$4.99", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFF9333EA))
+                                        Text(text = "/month", fontSize = 12.sp, color = Color(0xFF4B5563), modifier = Modifier.padding(bottom = 3.dp, start = 2.dp))
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .border(width = 2.dp, color = if (isPlusSelected) Color(0xFF9333EA) else Color(0xFFD1D5DB), shape = CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isPlusSelected) {
+                                        Box(modifier = Modifier.size(12.dp).background(Color(0xFF9333EA), CircleShape))
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                                FeatureRow(text = "Everything in Free, plus:", iconColor = Color(0xFF9333EA), isBold = true)
+                                FeatureRow(text = "Unlimited scans", iconColor = Color(0xFF9333EA))
+                                FeatureRow(text = "Advanced AI threat detection", iconColor = Color(0xFF9333EA))
+                                FeatureRow(text = "Real-time clipboard monitoring", iconColor = Color(0xFF9333EA))
+                                FeatureRow(text = "Complete scan history", iconColor = Color(0xFF9333EA))
+                                FeatureRow(text = "Priority support", iconColor = Color(0xFF9333EA))
+                            }
+
+                            Text(text = "Maximum protection for you and your family", fontSize = 12.sp, color = Color(0xFF7E22CE), fontWeight = FontWeight.Medium)
+                        }
+                    }
+
+                    Text(
+                        text = "You can change your plan anytime in Settings",
+                        fontSize = 11.sp,
+                        color = Color(0xFF6B7280),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    )
+                }
+            },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.White
+        )
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     }
 }
 
@@ -433,6 +648,7 @@ fun DashboardScreen(
     onRemoveWhitelist: (String) -> Unit = {},
     blacklist: List<String> = emptyList(),          // hosts the user blocked (from the database)
     onRemoveBlacklist: (String) -> Unit = {},
+<<<<<<< HEAD
     linkCheckContent: @Composable () -> Unit = {},  // Google link check card shown under Manual Scan
     accountName: String = "",
     accountEmail: String = "",
@@ -481,12 +697,19 @@ fun DashboardScreen(
         }
     }
 
+=======
+    linkCheckContent: @Composable () -> Unit = {}   // Google link check card shown under Manual Scan
+) {
+    val isPlus = subscriptionPlan == SubscriptionPlan.PLUS
+
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     val headerGradient = if (isPlus) {
         Brush.horizontalGradient(colors = listOf(Color(0xFF9333EA), Color(0xFF2563EB)))
     } else {
         Brush.horizontalGradient(colors = listOf(Color(0xFF2563EB), Color(0xFF1E40AF)))
     }
 
+<<<<<<< HEAD
     // Side menu (opened with the three-line button in the header): profile, options, Admin for admins
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -513,6 +736,8 @@ fun DashboardScreen(
             )
         }
     ) {
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     Scaffold(
         bottomBar = {
             NavigationBar(
@@ -546,7 +771,23 @@ fun DashboardScreen(
                         indicatorColor = Color(0xFFEFF6FF)
                     )
                 )
+<<<<<<< HEAD
                 // Account, Settings, Privacy and Admin are in the side menu (the three-line button in the header)
+=======
+                NavigationBarItem(
+                    selected = activeTab == "privacy",
+                    onClick = { onTabChange("privacy") },
+                    icon = { Text(text = "🔒", fontSize = 20.sp) },
+                    label = { Text("Privacy", fontSize = 12.sp, fontWeight = FontWeight.Medium) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFF2563EB),
+                        selectedTextColor = Color(0xFF2563EB),
+                        unselectedIconColor = Color(0xFF6B7280),
+                        unselectedTextColor = Color(0xFF6B7280),
+                        indicatorColor = Color(0xFFEFF6FF)
+                    )
+                )
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
             }
         }
     ) { innerPadding ->
@@ -572,8 +813,11 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+<<<<<<< HEAD
                         HamburgerButton(onClick = { scope.launch { drawerState.open() } })
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                         Text(text = if (isPlus) "👑" else "🛡️", fontSize = 32.sp)
 
                         Column {
@@ -606,6 +850,7 @@ fun DashboardScreen(
                     }
                 }
 
+<<<<<<< HEAD
                 // Google link check status, on every page: it now serves manual scans and Auto-Protection
                 if (googleHeaderText(googleActive, isAdmin) != null) {
                     GoogleHeaderChip(
@@ -616,6 +861,8 @@ fun DashboardScreen(
                     )
                 }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
@@ -678,6 +925,7 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
+<<<<<<< HEAD
                                     brush = Brush.horizontalGradient(
                                         colors = if (isPlus) listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
                                         else listOf(Color(0xFF6B7280), Color(0xFF4B5563))   // locked for non-members
@@ -685,6 +933,11 @@ fun DashboardScreen(
                                     shape = RoundedCornerShape(20.dp)
                                 )
                                 .clickable(enabled = !isPlus) { onRequestUpgrade() }
+=======
+                                    brush = Brush.horizontalGradient(colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))),
+                                    shape = RoundedCornerShape(20.dp)
+                                )
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                                 .padding(16.dp)
                         ) {
                             Row(
@@ -700,6 +953,7 @@ fun DashboardScreen(
                                         modifier = Modifier.size(40.dp).background(Color.White.copy(alpha = 0.2f), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
+<<<<<<< HEAD
                                         Text(text = if (isPlus) "🛡️" else "🔒", fontSize = 18.sp)
                                     }
                                     Column {
@@ -709,11 +963,22 @@ fun DashboardScreen(
                                             fontSize = 12.sp,
                                             color = Color(0xFFDBEAFE)
                                         )
+=======
+                                        Text(text = "🛡️", fontSize = 18.sp)
+                                    }
+                                    Column {
+                                        Text(text = "Auto-Protection", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(text = "Monitor copied links", fontSize = 12.sp, color = Color(0xFFDBEAFE))
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                                     }
                                 }
 
                                 val alignmentBias by animateFloatAsState(
+<<<<<<< HEAD
                                     targetValue = if (autoProtectionOn) 1f else -1f,
+=======
+                                    targetValue = if (clipboardMonitoring) 1f else -1f,
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                                     animationSpec = tween(durationMillis = 200),
                                     label = "SwitchAnimation"
                                 )
@@ -722,6 +987,7 @@ fun DashboardScreen(
                                     modifier = Modifier
                                         .size(width = 56.dp, height = 32.dp)
                                         .background(
+<<<<<<< HEAD
                                             color = if (autoProtectionOn) Color.White else Color.White.copy(alpha = 0.3f),
                                             shape = RoundedCornerShape(100.dp)
                                         )
@@ -734,6 +1000,20 @@ fun DashboardScreen(
                             }
 
                             if (autoProtectionOn) {
+=======
+                                            color = if (clipboardMonitoring) Color.White else Color.White.copy(alpha = 0.3f),
+                                            shape = RoundedCornerShape(100.dp)
+                                        )
+                                        .clickable { onToggleClipboardMonitoring(!clipboardMonitoring) }
+                                        .padding(4.dp),
+                                    contentAlignment = BiasAlignment(horizontalBias = alignmentBias, verticalBias = 0f)
+                                ) {
+                                    Box(modifier = Modifier.size(24.dp).background(color = if (clipboardMonitoring) Color(0xFF2563EB) else Color.White, shape = CircleShape))
+                                }
+                            }
+
+                            if (clipboardMonitoring) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val pulseAlpha by rememberInfiniteTransition(label = "Pulse").animateFloat(
@@ -742,13 +1022,21 @@ fun DashboardScreen(
                                         label = "Alpha"
                                     )
                                     Box(modifier = Modifier.size(8.dp).background(Color(0xFF4ADE80).copy(alpha = pulseAlpha), CircleShape))
+<<<<<<< HEAD
                                     Text(text = "Google checks the links you open or copy", fontSize = 12.sp, color = Color(0xFFDBEAFE))
+=======
+                                    Text(text = "Monitoring clipboard for dangerous links", fontSize = 12.sp, color = Color(0xFFDBEAFE))
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                                 }
                             }
                         }
 
+<<<<<<< HEAD
                         // Screen monitoring only works for Plus (part of Auto-Protection), so Free does not see the card
                         if (isPlus) ScreenMonitoringCard(enabled = screenMonitoringEnabled, warning = monitoringWarning)
+=======
+                        ScreenMonitoringCard()
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -757,6 +1045,7 @@ fun DashboardScreen(
                             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+<<<<<<< HEAD
                                 // (the Google ON/OFF status moved to the header, see GoogleHeaderChip)
                                 Text(text = "Manual Scan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), modifier = Modifier.padding(bottom = if (isPlus) 16.dp else 4.dp))
                                 // Free plan: 10 scans a day on the phone, no Google check
@@ -790,6 +1079,9 @@ fun DashboardScreen(
                                         freeScansResetAt = freeScansResetAt
                                     )
                                 }
+=======
+                                Text(text = "Manual Scan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827), modifier = Modifier.padding(bottom = 16.dp))
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
                                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ScanTypeTabButton(label = "URL", emojiIcon = "🔗", isSelected = scanType == "url", onClick = { onScanTypeChange("url") }, modifier = Modifier.weight(1f))
@@ -887,6 +1179,7 @@ fun DashboardScreen(
                     // 📜 HISTORY TAB VIEW
                     // ==========================================
                     "history" -> {
+<<<<<<< HEAD
                         // Two options: the scan history itself, or the trusted / blocked site lists
                         HistoryViewSwitch(
                             selected = historyView,
@@ -917,6 +1210,8 @@ fun DashboardScreen(
                                 onRemove = onRemoveBlacklist
                             )
                         } else {
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(24.dp),
@@ -974,6 +1269,7 @@ fun DashboardScreen(
                                 }
                             }
                         }
+<<<<<<< HEAD
                         }
                     }
 
@@ -1013,17 +1309,22 @@ fun DashboardScreen(
                             onChangePlan = onRequestUpgrade,
                             onChangePassword = { showChangePassword = true }
                         )
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                     }
 
                     // ==========================================
                     // 📊 PRIVACY TAB VIEW
                     // ==========================================
                     "privacy" -> {
+<<<<<<< HEAD
                         // Opened from the side menu (Privacy): health score, protection tips, common scam types.
                         // The trusted / blocked site lists live in the History tab.
                         Text(text = "Privacy", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
                         Spacer(modifier = Modifier.height(12.dp))
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(24.dp),
@@ -1069,6 +1370,31 @@ fun DashboardScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
+<<<<<<< HEAD
+=======
+                        // Manage screen: both lists are read straight from the local database;
+                        // "Remove" deletes the row (SQL DELETE) and the list refreshes by itself.
+                        SiteListCard(
+                            title = "Trusted Sites",
+                            subtitle = "Scans of these sites are marked safe without running the checks",
+                            emptyText = "No trusted sites yet",
+                            items = whitelist,
+                            onRemove = onRemoveWhitelist
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        SiteListCard(
+                            title = "Blocked Sites",
+                            subtitle = "Scans of these sites are always marked dangerous",
+                            emptyText = "No blocked sites yet",
+                            items = blacklist,
+                            onRemove = onRemoveBlacklist
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                         // Protection Tips Card Block
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -1155,6 +1481,7 @@ fun DashboardScreen(
             }
         }
     }
+<<<<<<< HEAD
     }   // ModalNavigationDrawer
 
     if (confirmLogout) {
@@ -1191,6 +1518,8 @@ fun DashboardScreen(
             containerColor = Color.White
         )
     }
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 }
 
 // ==========================================
@@ -1344,10 +1673,13 @@ fun ThreatAlertDialog(
                             else -> "Message Content"
                         }
 
+<<<<<<< HEAD
                         // Which engines produced this result: Normal scan (phone) and/or Premium check (Google).
                         // Hidden, not deleted (see SHOW_ENGINE_BADGES).
                         if (SHOW_ENGINE_BADGES) EngineChips(engine = threatAlertData.engine, quotaLine = threatAlertData.quotaLine)
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                         Text(text = typeLabel.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Color(0xFF6B7280), modifier = Modifier.padding(bottom = 8.dp))
 
                         Box(
@@ -1647,9 +1979,13 @@ data class ThreatData(
     val details: String?,
     val reasons: List<String> = emptyList(), // every reason, shown as bullet points
     val infoLines: List<String> = emptyList(), // ML result / notes shown above the bullets
+<<<<<<< HEAD
     val state: String = "scan",                // "scan" (normal result) | "blocked" (user blocked it) | "trusted" (user trusts it)
     val engine: String = "",                   // badges: "premium" | "limit" | "unavailable" | "no_links" | "cache" | "" (none)
     val quotaLine: String? = null              // "Premium checks left today: 7 of 10"
+=======
+    val state: String = "scan"                 // "scan" (normal result) | "blocked" (user blocked it) | "trusted" (user trusts it)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 )
 
 data class DashboardStats(

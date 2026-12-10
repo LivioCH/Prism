@@ -75,20 +75,35 @@ class ScanRepository(
     companion object {
         /** A cached verdict older than this is analysed again (blocklists and rules change). */
         const val CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+<<<<<<< HEAD
         /**
          * Part of every cache key. Bump it whenever the scan rules or the ML model change: verdicts saved under an
          * older version are then never found, so those links are analysed again with the new rules.
          * v2 = host-only ML model (ml/train_url_model.js), Google decides.
          */
         const val CACHE_VERSION = "v2|"
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         const val BLOCKED_REASON = "You blocked this site"
         const val TRUSTED_REASON = "You trust this site"
         const val CACHE_REASON = "Result from cache"
     }
 
+<<<<<<< HEAD
     // [analyze] is suspend so it can also run the online Google check (see CombinedScan). It only runs on a
     // blacklist/whitelist/cache MISS, so blocked, trusted and already-checked links never use Google quota.
     suspend fun scan(input: String, analyze: suspend (String) -> ManualScanOutcome): RepoScanResult {
+=======
+    /**
+     * @param cacheable whether a fresh result may be cached. A result whose Google check could not run
+     *   is not cached, so Google is asked again next time instead of trusting it for 7 days.
+     */
+    suspend fun scan(
+        input: String,
+        cacheable: (ManualScanOutcome) -> Boolean = { true },
+        analyze: (String) -> ManualScanOutcome
+    ): RepoScanResult {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         val text = input.trim()                                          // 1. normalise
         val kind = ManualScanAnalyzer.detectKind(text)
         var source = ScanSource.FRESH
@@ -115,7 +130,11 @@ class ScanRepository(
                 )
                 source = ScanSource.WHITELIST
             } else {
+<<<<<<< HEAD
                 val hit = cache.get(CACHE_VERSION + key)?.takeIf { now() - it.cachedAt < CACHE_TTL_MS }   // 4. cache
+=======
+                val hit = cache.get(key)?.takeIf { now() - it.cachedAt < CACHE_TTL_MS }   // 4. cache
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 if (hit != null) {
                     val ml = hit.mlScore
                     outcome = ManualScanOutcome(
@@ -131,11 +150,18 @@ class ScanRepository(
 
         val result = outcome ?: analyze(text)                            // 5. heuristics + ML (unchanged)
 
+<<<<<<< HEAD
         // 6a. remember it (not when the Google check could not finish: the next scan must retry it)
         if (source == ScanSource.FRESH && kind == ScanType.URL && result.cacheable) {
             cache.put(
                 UrlCacheEntity(
                     key = CACHE_VERSION + UrlKeys.cacheKey(text),
+=======
+        if (source == ScanSource.FRESH && kind == ScanType.URL && cacheable(result)) {   // 6a. remember it
+            cache.put(
+                UrlCacheEntity(
+                    key = UrlKeys.cacheKey(text),
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                     verdict = DbMap.verdict(result.threat),
                     mlScore = mlScoreOf(result),
                     reasons = ReasonsJson.encode(result.reasons),

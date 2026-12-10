@@ -1,6 +1,7 @@
 package com.example.prism.net
 
 import org.json.JSONObject
+<<<<<<< HEAD
 import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
@@ -33,23 +34,36 @@ data class AdminUser(
     val scanCount: Int,
     val createdAt: Long
 )
+=======
+import java.net.HttpURLConnection
+import java.net.URL
+
+class ApiException(val code: String, message: String) : Exception(message)
+
+data class AuthResult(val token: String, val name: String, val email: String, val plan: String?)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
 /**
  * Verdict of POST /api/scans/webrisk (Google Web Risk). [reasons] has one readable line per link,
  * paired with whether Google lists that link.
  */
+<<<<<<< HEAD
 data class WebRiskResult(
     val isDangerous: Boolean,
     val details: String,
     val reasons: List<Pair<String, Boolean>>,
     val quota: GoogleQuota? = null   // what is left after this check (older backends do not send it)
 )
+=======
+data class WebRiskResult(val isDangerous: Boolean, val details: String, val reasons: List<Pair<String, Boolean>>)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
 /** Minimal client for prism-backend. Calls block: run them on Dispatchers.IO. */
 object ApiClient {
     // Reaches the PC's backend through `adb reverse tcp:3000 tcp:3000` (development only).
     const val BASE_URL = "http://localhost:3000"
 
+<<<<<<< HEAD
     // 10.0.2.2 is the Android emulator's own address for the PC: it needs no `adb reverse`, which
     // drops whenever Android Studio or the emulator restarts. A USB phone still uses localhost + adb reverse.
     internal val BASE_URLS = listOf(BASE_URL, "http://10.0.2.2:3000")
@@ -83,6 +97,15 @@ object ApiClient {
 
     private fun send(base: String, method: String, path: String, body: JSONObject?, token: String?, timeoutMs: Int): JSONObject {
         val conn = URL(base + path).openConnection() as HttpURLConnection
+=======
+    // A link check waits on Google for every link in the message, so it gets more than the normal 8 s
+    private const val WEB_RISK_TIMEOUT_MS = 30_000
+    // Automatic checks (Screen Shield, clipboard) must not keep the user waiting; on timeout the on-device verdict stands
+    const val AUTO_CHECK_TIMEOUT_MS = 5_000
+
+    private fun call(method: String, path: String, body: JSONObject? = null, token: String? = null, timeoutMs: Int = 8000): JSONObject {
+        val conn = URL(BASE_URL + path).openConnection() as HttpURLConnection
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         try {
             conn.requestMethod = method
             conn.connectTimeout = 8000
@@ -102,8 +125,12 @@ object ApiClient {
                 val err = json.optJSONObject("error")
                 throw ApiException(
                     err?.optString("code") ?: "http_$status",
+<<<<<<< HEAD
                     err?.optString("message") ?: "Request failed ($status)",
                     err
+=======
+                    err?.optString("message") ?: "Request failed ($status)"
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
                 )
             }
             return json
@@ -112,14 +139,22 @@ object ApiClient {
         }
     }
 
+<<<<<<< HEAD
     internal fun auth(json: JSONObject): AuthResult {
+=======
+    private fun auth(json: JSONObject): AuthResult {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         val u = json.getJSONObject("user")
         return AuthResult(
             json.getString("token"),
             u.getString("name"),
             u.getString("email"),
+<<<<<<< HEAD
             if (u.isNull("plan")) null else u.getString("plan"),
             u.optBoolean("isAdmin", false)
+=======
+            if (u.isNull("plan")) null else u.getString("plan")
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         )
     }
 
@@ -135,6 +170,7 @@ object ApiClient {
         call("PUT", "/api/subscription", JSONObject().put("plan", plan), token)
     }
 
+<<<<<<< HEAD
     /** Changes the signed-in account's password. Throws ApiException("invalid_credentials") if [current] is wrong. */
     fun changePassword(token: String, current: String, new: String) {
         call("PUT", "/api/me/password", JSONObject().put("currentPassword", current).put("newPassword", new), token)
@@ -213,6 +249,15 @@ object ApiClient {
     /** Google Web Risk check of a link, or of every link in a message, through the backend. */
     fun webRiskCheck(token: String, text: String, timeoutMs: Int = WEB_RISK_TIMEOUT_MS): WebRiskResult =
         parseWebRisk(call("POST", "/api/scans/webrisk", JSONObject().put("text", text), token, timeoutMs))
+=======
+    /**
+     * Google Web Risk check of a link, or of every link in a message, through the backend.
+     * [source] is "manual" (Google Link Check card, saved on the server) or "screen" / "clipboard"
+     * (automatic checks, not saved on the server).
+     */
+    fun webRiskCheck(token: String, text: String, source: String = "manual", timeoutMs: Int = WEB_RISK_TIMEOUT_MS): WebRiskResult =
+        parseWebRisk(call("POST", "/api/scans/webrisk", JSONObject().put("text", text).put("source", source), token, timeoutMs))
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
     internal fun parseWebRisk(json: JSONObject): WebRiskResult {
         val results = json.getJSONArray("results")
@@ -227,11 +272,17 @@ object ApiClient {
             }
             "${r.getString("url")}: $verdict" to listed
         }
+<<<<<<< HEAD
         return WebRiskResult(
             json.getBoolean("isDangerous"),
             json.getJSONObject("scan").getString("details"),
             reasons,
             json.optJSONObject("quota")?.let { parseQuota(it) }
         )
+=======
+        // "details" is top-level; manual checks also carry it inside the saved "scan"
+        val details = json.optString("details").ifEmpty { json.getJSONObject("scan").getString("details") }
+        return WebRiskResult(json.getBoolean("isDangerous"), details, reasons)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     }
 }

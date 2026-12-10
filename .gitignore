@@ -8,6 +8,9 @@ local.properties
 .env
 *.iml
 .DS_Store
+<<<<<<< HEAD
 
 # Training dataset (57 MB, download from UCI: PhiUSIIL Phishing URL Dataset)
 PhiUSIIL_Phishing_URL_Dataset.csv
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa

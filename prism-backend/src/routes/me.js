@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { DAY_MS } from '../config.js';
 import { HttpError } from '../errors.js';
 import { publicUser } from '../serializers.js';
+<<<<<<< HEAD
 import { googleQuota } from '../quota.js';
 
 const planSchema = z.object({ plan: z.enum(['FREE', 'PLUS']) });
@@ -15,15 +16,26 @@ const passwordSchema = z.object({
 const deleteSchema = z.object({ password: z.string().min(1) });
 
 export function meRoutes(db, { googleEnabled = () => false } = {}) {
+=======
+
+const planSchema = z.object({ plan: z.enum(['FREE', 'PLUS']) });
+const settingsSchema = z.object({ clipboardMonitoring: z.boolean() });
+const deleteSchema = z.object({ password: z.string().min(1) });
+
+export function meRoutes(db) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   const r = Router();
   const getUser = db.prepare('SELECT * FROM users WHERE id = ?');
 
   r.get('/me', (req, res) => res.json({ user: publicUser(req.user) }));
 
+<<<<<<< HEAD
   // Premium (Google) checks left today. The app shows it next to the Scan button.
   // googleEnabled: false when the server has no WEB_RISK_API_KEY (the Google check cannot run at all).
   r.get('/quota', (req, res) => res.json({ quota: googleQuota(db, req.user), googleEnabled: googleEnabled() }));
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   // NOTE: no payment processing yet. PLUS is granted on request; wire this to
   // Google Play Billing receipt verification before charging real money.
   r.put('/subscription', (req, res, next) => {
@@ -73,6 +85,7 @@ export function meRoutes(db, { googleEnabled = () => false } = {}) {
     });
   });
 
+<<<<<<< HEAD
   // Change the password: the current one must match, the new one follows the signup rules.
   r.put('/me/password', async (req, res, next) => {
     try {
@@ -85,6 +98,8 @@ export function meRoutes(db, { googleEnabled = () => false } = {}) {
     } catch (e) { next(e); }
   });
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   r.delete('/me', async (req, res, next) => {
     try {
       const { password } = deleteSchema.parse(req.body);

@@ -1,8 +1,11 @@
 package com.example.prism.accessibility
 
 import android.os.Build
+<<<<<<< HEAD
 import android.text.Spanned
 import android.text.style.URLSpan
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.Locale
@@ -125,6 +128,7 @@ object UrlExtractor {
         return urls.toList()
     }
 
+<<<<<<< HEAD
     /** Reads a single web link from the clicked control without inspecting neighboring nodes. */
     fun tappedWebLink(node: AccessibilityNodeInfo?): String? {
         if (node == null || node.isEditable) return null
@@ -147,6 +151,8 @@ object UrlExtractor {
         return url.takeIf { isWebLink && UrlTextParser.findUrls(it).singleOrNull() == it }
     }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     private fun collect(rawText: String, into: MutableSet<String>) {
         if (rawText.isBlank() || into.size >= MAX_URLS) return
         for (url in UrlTextParser.findUrls(rawText, limit = MAX_URLS)) {

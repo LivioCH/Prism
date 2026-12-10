@@ -40,7 +40,10 @@ All `/api/*` routes except `/api/auth/*` need `Authorization: Bearer <token>`. E
 | `PUT /api/subscription` | `{plan:"FREE"\|"PLUS"}` | **No payment verification yet** (see below) |
 | `PATCH /api/settings` | `{clipboardMonitoring:boolean}` | |
 | `GET /api/stats` | | `{scansToday,threatsBlocked,privacyAlerts,privacyScore,plan}` |
+<<<<<<< HEAD
 | `GET /api/quota` | | `{quota:{unlimited,limit,used,remaining,resetsAt}}`: Premium (Google) checks left in the rolling 24h. Plus: `unlimited:true`. The same object is returned as `quota` by `POST /api/scans/webrisk`, and a 429 `daily_limit` carries `limit` and `resetsAt` |
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 | `POST /api/scans` | `{type:"url"\|"phone"\|"message",content,source?:"manual"\|"clipboard"}` | 201 -> `{scan,signals[],showAlert}` |
 | `GET /api/scans?limit=50&before=<ts>` | | Newest first. `nextBefore` is the cursor, `null` at the end |
 | `DELETE /api/scans/:id`, `DELETE /api/scans` | | |
@@ -53,7 +56,11 @@ All `/api/*` routes except `/api/auth/*` need `Authorization: Bearer <token>`. E
 
 ### Plan rules (edit in `src/config.js`)
 
+<<<<<<< HEAD
 - **FREE**: manual scans on the phone only, 10 per rolling 24h (the app counts them; `/api/scans` answers 429 `daily_limit` after 10; change with `FREE_DAILY_SCAN_LIMIT`). No Google check (`/api/scans/webrisk` answers 403 `upgrade_required`, `feature: "google_check"`; `/api/quota` says `included: false`), no Auto-Protection, history of last 24h, no message scanning, no clipboard scans.
+=======
+- **FREE**: 10 scans per rolling 24h (429 `daily_limit`), history of last 24h, no message scanning, no clipboard scans (403 `upgrade_required`).
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 - **PLUS**: unlimited, full history, message scanning, clipboard scans, extra typosquat detection.
 
 Scanning before picking a plan returns 402 `plan_required`.
@@ -73,6 +80,7 @@ This is a good v1, **not** a threat-intelligence feed. For real coverage, add Go
 - Text without links: 400 `no_links`. Web Risk only knows links, not message wording or screenshots.
 - "Not listed" means Google hasn't reported the site yet, not that it is proven safe. New phishing sites often aren't listed.
 - Counts toward the FREE daily limit.
+<<<<<<< HEAD
 
 ### How the app uses it (one scan, two layers)
 
@@ -82,6 +90,9 @@ The app's Scan button runs Manual Scan on the phone first (blacklist, whitelist,
 - `429 daily_limit` (Free, 10 per rolling 24h), `502`, `503`, a network error or an expired token never fail the scan: the on-device result is shown with a note, and it is not cached so the link is retried next time.
 - Phone numbers and text without links never reach this endpoint.
 - Blocked and trusted sites, and links already in the local 7-day cache, are not sent, so they use no quota.
+=======
+- `source: "screen"` / `"clipboard"` are the app's automatic checks (Screen Shield, Auto-Protection). They answer 200 with `scan: null` and a top-level `details`, are not saved, and don't count toward the daily limit. `clipboard` needs PLUS (403 `upgrade_required`), like `/api/scans`. Known gap: a FREE user could send `source: "screen"` to skip the daily limit.
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
 ## Hooking up the Android app
 

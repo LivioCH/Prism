@@ -1,5 +1,8 @@
 process.env.NODE_ENV = 'test';
+<<<<<<< HEAD
 import './free-limit-10.js';   // the limit is off by default: this file tests it
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.js';

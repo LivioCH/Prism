@@ -53,6 +53,7 @@ export function openDb(path) {
     );
   `);
 
+<<<<<<< HEAD
   // Server-wide settings (the Google API key entered from the admin screen).
   db.exec('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 
@@ -61,6 +62,8 @@ export function openDb(path) {
     db.exec('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
   }
 
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   // Seed a few obviously fake indicators so the blocklist path works out of the box.
   const seed = db.prepare(
     `INSERT OR IGNORE INTO blocklist (indicator, type, reports, created_at) VALUES (?, ?, 25, ?)`

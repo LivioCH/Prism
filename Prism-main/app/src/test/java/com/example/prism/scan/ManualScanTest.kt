@@ -27,6 +27,7 @@ class ManualScanTest {
     @Test
     fun featuresMatchSpec() {
         val f = model.extract("http://185.220.101.45/login")
+<<<<<<< HEAD
         // host "185.220.101.45": 14 chars, raw IP, 2 subdomains, ending "45" not suspicious, no hyphens, 11 digits,
         // longest label 3, not a free host, no brand, longest digit run 3, second-level name "101" has 3 chars, 3 dots
         assertEquals(14.0, f[0], 0.0); assertEquals(1.0, f[1], 0.0); assertEquals(2.0, f[2], 0.0); assertEquals(0.0, f[3], 0.0)
@@ -78,6 +79,12 @@ class ManualScanTest {
         )) {
             assertTrue("$u scored ${model.predict(u)}", model.predict(u) >= UrlMlModel.DANGEROUS_AT)
         }
+=======
+        // len 27, host 14, dots 3, hyphens 0, digits 11, special 0, slashes 3, ip 1, at 0, subdomains 2, tld "45" no, keyword yes
+        assertEquals(27.0, f[0], 0.0); assertEquals(14.0, f[1], 0.0); assertEquals(3.0, f[2], 0.0)
+        assertEquals(11.0, f[4], 0.0); assertEquals(3.0, f[6], 0.0); assertEquals(1.0, f[7], 0.0)
+        assertEquals(2.0, f[9], 0.0); assertEquals(1.0, f[11], 0.0); assertEquals(0.4074, f[12], 0.0); assertEquals(0.0, f[13], 0.0)
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
     }
 
     @Test

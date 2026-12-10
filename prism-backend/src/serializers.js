@@ -4,7 +4,10 @@ export const publicUser = (u) => ({
   email: u.email,
   plan: u.plan,                                  // "FREE" | "PLUS" | null (=> show plan picker)
   clipboardMonitoring: !!u.clipboard_monitoring,
+<<<<<<< HEAD
   isAdmin: !!u.is_admin,                         // app shows the admin panel when true
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   createdAt: u.created_at,
 });
 

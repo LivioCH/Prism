@@ -1,5 +1,8 @@
 node_modules
 data
 .env
+<<<<<<< HEAD
 seed-users.json
 seed-users
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa

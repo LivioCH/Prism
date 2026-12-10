@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { ZodError } from 'zod';
+<<<<<<< HEAD
 import { requireAuth, requireAdmin } from './auth.js';
 import { HttpError } from './errors.js';
 import { adminRoutes } from './routes/admin.js';
@@ -12,14 +13,29 @@ import { scanRoutes } from './routes/scans.js';
 import { createGoogleLink } from './googleLink.js';
 
 export function createApp(db, { linkChecker, makeDetector, envFile } = {}) {
+=======
+import { requireAuth } from './auth.js';
+import { HttpError } from './errors.js';
+import { authRoutes } from './routes/auth.js';
+import { meRoutes } from './routes/me.js';
+import { scanRoutes } from './routes/scans.js';
+import { config } from './config.js';
+import { createWebRiskDetector } from './webrisk.js';
+
+export function createApp(db, { linkChecker } = {}) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '32kb' }));
 
+<<<<<<< HEAD
   // The Google key can be changed from the admin screen while the server runs, so ask for it per request.
   const google = createGoogleLink(db, { linkChecker, envFile, ...(makeDetector ? { makeDetector } : {}) });
+=======
+  const webRisk = linkChecker ?? (config.webRiskApiKey ? createWebRiskDetector({ apiKey: config.webRiskApiKey }) : null);
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
@@ -33,9 +49,14 @@ export function createApp(db, { linkChecker, makeDetector, envFile } = {}) {
 
   const auth = requireAuth(db);
   app.use('/api/auth', authLimiter, authRoutes(db));
+<<<<<<< HEAD
   app.use('/api/admin', auth, requireAdmin, adminRoutes(db, google));
   app.use('/api', auth, meRoutes(db, { googleEnabled: () => google.status().active }));
   app.use('/api/scans', auth, scanRoutes(db, () => google.checker()));
+=======
+  app.use('/api', auth, meRoutes(db));
+  app.use('/api/scans', auth, scanRoutes(db, webRisk));
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
   app.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'Route not found')));
 

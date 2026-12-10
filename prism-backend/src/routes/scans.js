@@ -6,7 +6,10 @@ import { HttpError } from '../errors.js';
 import { scan, normalizeUrl, registrableDomain, normalizePhone } from '../scanner.js';
 import { extractLinks, threatLabel } from '../webrisk.js';
 import { publicScan } from '../serializers.js';
+<<<<<<< HEAD
 import { googleQuota } from '../quota.js';
+=======
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
 const scanSchema = z.object({
   type: z.string().transform((s) => s.toUpperCase()).pipe(z.enum(['URL', 'PHONE', 'MESSAGE'])),
@@ -19,14 +22,23 @@ const reportSchema = z.object({
 });
 const webRiskSchema = z.object({
   text: z.string().trim().min(1, 'Paste a link or a message with links').max(4000),
+<<<<<<< HEAD
+=======
+  // manual = Google Link Check card; screen / clipboard = automatic checks by the app
+  source: z.enum(['manual', 'screen', 'clipboard']).default('manual'),
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 });
 const listSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   before: z.coerce.number().int().optional(), // epoch-ms cursor: pass the last item's timestamp
 });
 
+<<<<<<< HEAD
 // getWebRisk() returns the Google link checker, or null while no API key is set.
 export function scanRoutes(db, getWebRisk = () => null) {
+=======
+export function scanRoutes(db, webRisk = null) {
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
   const r = Router();
 
   const loadBlocklist = () =>
@@ -78,6 +90,7 @@ export function scanRoutes(db, getWebRisk = () => null) {
   // of phishing, malware and unwanted-software sites. A failed API call is an error (502), never "safe".
   r.post('/webrisk', async (req, res, next) => {
     try {
+<<<<<<< HEAD
       const { text } = webRiskSchema.parse(req.body);
       const user = req.user;
       if (!user.plan) throw new HttpError(402, 'plan_required', 'Choose a plan to start scanning');
@@ -87,16 +100,36 @@ export function scanRoutes(db, getWebRisk = () => null) {
       }
       const webRisk = getWebRisk();
       if (!webRisk) throw new HttpError(503, 'webrisk_unavailable', 'Google link check is not set up on the server (no API key yet)');
+=======
+      const { text, source } = webRiskSchema.parse(req.body);
+      const user = req.user;
+      if (!user.plan) throw new HttpError(402, 'plan_required', 'Choose a plan to start scanning');
+      if (!webRisk) throw new HttpError(503, 'webrisk_unavailable', 'Google link check is not set up on the server (WEB_RISK_API_KEY is missing)');
+      const plan = PLANS[user.plan];
+      if (source === 'clipboard' && !plan.clipboardScan) {
+        throw new HttpError(403, 'upgrade_required', 'Clipboard monitoring is a Prism Plus feature', { feature: 'clipboard' });
+      }
+      // Automatic checks run in the background for every link the user sees or copies. The app keeps
+      // their history itself, so they are not saved here and don't use up the FREE daily scans.
+      const automatic = source !== 'manual';
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
 
       const links = extractLinks(text);
       if (!links.length) throw new HttpError(400, 'no_links', 'No links found. Google Web Risk only checks links');
 
       const now = Date.now();
+<<<<<<< HEAD
       if (plan.dailyScanLimit !== Infinity) {
         const { c } = db.prepare('SELECT COUNT(*) AS c FROM scans WHERE user_id = ? AND created_at > ?').get(user.id, now - DAY_MS);
         if (c >= plan.dailyScanLimit) {
           // resetsAt tells the app when the next Premium check frees up
           throw new HttpError(429, 'daily_limit', `Free plan is limited to ${plan.dailyScanLimit} scans per day`, { limit: plan.dailyScanLimit, feature: 'unlimited_scans', resetsAt: googleQuota(db, user, now).resetsAt });
+=======
+      if (!automatic && plan.dailyScanLimit !== Infinity) {
+        const { c } = db.prepare('SELECT COUNT(*) AS c FROM scans WHERE user_id = ? AND created_at > ?').get(user.id, now - DAY_MS);
+        if (c >= plan.dailyScanLimit) {
+          throw new HttpError(429, 'daily_limit', `Free plan is limited to ${plan.dailyScanLimit} scans per day`, { limit: plan.dailyScanLimit, feature: 'unlimited_scans' });
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
         }
       }
 
@@ -120,6 +153,7 @@ export function scanRoutes(db, getWebRisk = () => null) {
       }));
       const type = /\s/.test(text) ? 'MESSAGE' : 'URL';
 
+<<<<<<< HEAD
       const id = randomUUID();
       db.prepare(
         `INSERT INTO scans (id, user_id, type, content, threat, details, score, signals, source, created_at)
@@ -131,6 +165,23 @@ export function scanRoutes(db, getWebRisk = () => null) {
         isDangerous: flagged.length > 0,
         results,
         quota: googleQuota(db, user),   // what is left after this check, so the app needs no extra request
+=======
+      let scan = null;
+      if (!automatic) {
+        const id = randomUUID();
+        db.prepare(
+          `INSERT INTO scans (id, user_id, type, content, threat, details, score, signals, source, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'webrisk', ?)`
+        ).run(id, user.id, type, text, threat, details, flagged.length ? 100 : 0, JSON.stringify(signals), now);
+        scan = publicScan(db.prepare('SELECT * FROM scans WHERE id = ?').get(id));
+      }
+
+      res.status(automatic ? 200 : 201).json({
+        scan,                                 // null for automatic checks (not saved)
+        details,
+        isDangerous: flagged.length > 0,
+        results,
+>>>>>>> e0142cf2ca36b2f9271df54e3d623688c8c95afa
       });
     } catch (e) { next(e); }
   });
